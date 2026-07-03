@@ -28,6 +28,30 @@ echo ":: installing theme to $THEME_DIR"
 mkdir -p "$THEME_DIR"
 cp -r "$SRC_DIR"/. "$THEME_DIR"/
 
+# ── resolution ───────────────────────────────────────────────
+# pass it as the first argument to skip the prompt: ./install.sh 1440
+GFXMODE="1920x1080,auto"
+case "${1:-}" in
+    1440|2k|2K|2560x1440)
+        GFXMODE="2560x1440,1920x1080,auto"
+        ;;
+    1080|1920x1080)
+        ;;
+    "")
+        echo "select GRUB resolution:"
+        echo "  1) 1920x1080  (default)"
+        echo "  2) 2560x1440"
+        read -rp "choice [1/2]: " choice || choice=""
+        if [[ "$choice" == "2" ]]; then
+            GFXMODE="2560x1440,1920x1080,auto"
+        fi
+        ;;
+    *)
+        echo "unknown resolution '$1', falling back to 1920x1080" >&2
+        ;;
+esac
+echo ":: GRUB_GFXMODE = $GFXMODE"
+
 DEFAULT=/etc/default/grub
 BACKUP="$DEFAULT.bak.$(date +%Y%m%d%H%M%S)"
 cp "$DEFAULT" "$BACKUP"
@@ -42,7 +66,7 @@ set_kv() {
     fi
 }
 set_kv GRUB_THEME "$THEME_DIR/theme.txt"
-set_kv GRUB_GFXMODE "1920x1080,auto"
+set_kv GRUB_GFXMODE "$GFXMODE"
 # console-only output would disable the graphical theme — comment it out
 sed -i -E 's|^(GRUB_TERMINAL(_OUTPUT)?=.*console.*)|#\1|' "$DEFAULT"
 
